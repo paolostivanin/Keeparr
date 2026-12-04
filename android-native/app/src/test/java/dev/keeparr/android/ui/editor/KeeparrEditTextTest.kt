@@ -3,11 +3,13 @@ package dev.keeparr.android.ui.editor
 import android.content.ClipData
 import android.view.ContentInfo
 import android.view.inputmethod.EditorInfo
+import dev.keeparr.android.data.ChecklistModel
 import dev.keeparr.android.data.html.HtmlMode
 import dev.keeparr.android.data.html.NoteHtml
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -79,6 +81,21 @@ class KeeparrEditTextTest {
         assertNotNull(view.text)
         view.performReceiveContent(multi)
         assertEquals("<div>&lt;b&gt;x&lt;/b&gt;<br>yaredb</div>", view.html())
+    }
+
+    @Test fun showCheckboxesSplitsMultilinePastesFromAndroidAndSyncedWebNotes() {
+        val lines = (1..32).map { "Task $it" }
+        val view = field("")
+        val clip = ClipData.newPlainText("tasks", lines.joinToString("\r\n", postfix = "\r\n\r\n"))
+        assertNull(view.performReceiveContent(ContentInfo.Builder(clip, ContentInfo.SOURCE_CLIPBOARD).build()))
+
+        val webBody = lines.joinToString("\n", postfix = "\n\n")
+        for ((source, html) in mapOf("Android paste" to view.html(), "Synced web paste" to webBody)) {
+            val (items, remainingBody) = ChecklistModel.show(emptyList(), html)
+            assertEquals(source, lines, items.map { it.getString("data") })
+            assertTrue(source, items.none { it.getBoolean("done") })
+            assertEquals(source, "", remainingBody)
+        }
     }
 
     @Test fun anImagePasteIsHandedToTheImageHook() {

@@ -940,6 +940,26 @@ describe('InputComponent checklist rows', () => {
     expect(editor.isStructuredRow({ id: 2, done: false, data: '<b>x</b>' })).toBeFalse();
   });
 
+  it('creates one unchecked item per nonblank line when Show checkboxes follows a plain-text paste', async () => {
+    const { editor } = rowsEditor([]);
+    const body = document.createElement('div');
+    body.contentEditable = 'true';
+    body.style.whiteSpace = 'pre-wrap';
+    host.append(body);
+    editor.noteBody = { nativeElement: body };
+    editor.isCbox = { value: false, next: () => undefined };
+    editor.auth = { canonicalImageHtml: (html: string) => html, authenticatedImageHtml: (html: string) => html };
+    spyOn(window, 'requestAnimationFrame').and.returnValue(0);
+
+    const lines = Array.from({ length: 32 }, (_, i) => `Task ${i + 1}`);
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', lines.join('\r\n') + '\r\n\r\n');
+    await editor.pasteEvent({ currentTarget: body, clipboardData, preventDefault: () => undefined });
+    editor.toggleCbox();
+
+    expect(editor.checkBoxes).toEqual(lines.map((data, id) => ({ data, id, done: false, indentLevel: 0 })));
+  });
+
   it('Show checkboxes keeps an inline image in the body and never makes an item from its delete button (W9)', () => {
     const body = document.createElement('div');
     body.innerHTML = '<div>a</div><div class="inline-note-image-wrap" contenteditable="false"><img class="inline-note-image" src="/api/uploads/images/abc.png" alt="pic">'

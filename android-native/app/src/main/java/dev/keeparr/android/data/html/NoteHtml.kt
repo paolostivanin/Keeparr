@@ -189,7 +189,7 @@ object NoteHtml {
     private val blockNames = setOf("p", "div", "li", "ul", "ol", "blockquote", "pre", "h1", "h2", "h3", "h4", "h5", "h6")
 
     /**
-     * Same as the web's `splitBodyIntoLines(...).lines`: `<br>` and block elements end a line, whitespace collapses,
+     * Same as the web's `splitBodyIntoLines(...).lines`: newlines, `<br>` and block elements end a line, whitespace within a line collapses,
      * blank lines are skipped, and atomic embeds/link-preview slots are not checklist text.
      */
     fun nonBlankLines(html: String, skipEmbeds: Boolean = true): List<String> {
@@ -202,7 +202,10 @@ object NoteHtml {
         }
         fun walk(node: Node) {
             when {
-                node is TextNode -> current.append(unicodeSpace.replace(node.wholeText, " "))
+                node is TextNode -> node.wholeText.lineSequence().forEachIndexed { index, line ->
+                    if (index > 0) flush()
+                    current.append(unicodeSpace.replace(line, " "))
+                }
                 node is Comment || node is DataNode -> Unit
                 node is Element -> {
                     val tag = node.tagName()

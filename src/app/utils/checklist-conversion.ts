@@ -45,7 +45,7 @@ function isEditorTool(node: LineNode): boolean {
   return !!node.hasAttribute?.('data-inline-image-tool')
 }
 
-/** One entry per visible line: <br> and block elements end a line, blank lines are skipped. */
+/** Raw newlines, <br> and block boundaries separate visible lines. Blank lines are skipped. */
 export function splitBodyIntoLines(root: LineNode): { lines: string[]; leftoverHtml: string } {
   const lines: string[] = []
   const leftover: string[] = []
@@ -57,7 +57,10 @@ export function splitBodyIntoLines(root: LineNode): { lines: string[]; leftoverH
   }
   const walk = (node: LineNode) => {
     if (node.nodeType === TEXT_NODE) {
-      current += (node.textContent || '').replace(/\s+/g, ' ')
+      for (const [index, line] of (node.textContent || '').split(/\r\n?|\n/).entries()) {
+        if (index > 0) flush()
+        current += line.replace(/\s+/g, ' ')
+      }
     } else if (node.nodeType === ELEMENT_NODE) {
       if (isEditorTool(node)) {
         // dropped
