@@ -57,9 +57,18 @@ The compose file pulls the multi-arch (amd64, arm64) image `ghcr.io/paolostivani
 ### Updating
 
 ```bash
-docker compose pull
-docker compose up -d
+docker compose pull && docker compose up -d --wait
 ```
+
+`--wait` returns only once the new container reports healthy, and fails if it doesn't. The image the update replaced stays on disk, untagged, until you remove it.
+
+Optional, and only on a host where Docker runs nothing but Keeparr: after a successful update, delete every image no container uses, which leaves just the current one.
+
+```bash
+docker image prune -af
+```
+
+Skip that step on a Docker host shared with other projects, because it would delete their unused images too. `docker image prune -f` deletes less, but it isn't limited to Keeparr either: it removes every dangling (untagged) image on the host, whichever project left it, including the one this update replaced. If you'd rather not touch other projects' images at all, skip pruning; the old image only takes disk space.
 
 If you build from source: `git pull`, then rerun the build command above.
 
