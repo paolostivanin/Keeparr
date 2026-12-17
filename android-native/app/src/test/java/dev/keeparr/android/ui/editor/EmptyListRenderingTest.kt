@@ -68,6 +68,52 @@ class EmptyListRenderingTest {
             (top until bottom).any { y -> (inset until inset + 3).any { x -> bitmap.getPixel(x, y) == Color.RED } })
     }
 
+    @Test fun typingAcrossSoftWrapsKeepsTheNativeCursorAtTheEndOfTheItem() {
+        val sentence = "This is a very long bullet item that will wrap after a few more words to finish"
+        for (initial in listOf("", "<ul><li>first</li></ul>", "<ul><li>parent<ul><li><br></li></ul></li></ul>")) {
+            withField(initial) { view ->
+                draw(view)
+                val input = view.onCreateInputConnection(EditorInfo())!!
+                if (initial.isEmpty()) view.edit { view.controller.toggleBullet(it, 0, 0) }
+                else if (!initial.contains("<br>")) input.commitText("\n", 1)
+                val prefix = view.text.toString()
+                val inset = (20 * view.resources.displayMetrics.density * if (initial.contains("<br>")) 2 else 1).toInt()
+                val item = "$sentence $sentence"
+                item.forEach { input.commitText(it.toString(), 1) }
+                val bitmap = draw(view)
+                val layout = view.layout
+                val first = layout.getLineForOffset(prefix.length)
+                val last = layout.lineCount - 1
+                assertTrue(last >= first + 2)
+                for (line in first..last) assertEquals("line $line", inset, layout.getParagraphLeft(line))
+                assertEquals(prefix + item, view.text.toString())
+                assertEquals(view.length(), view.selectionStart)
+                assertEquals(view.length(), view.selectionEnd)
+                val end = inset + view.paint.measureText(view.text.toString().substring(layout.getLineStart(last))).toInt()
+                val rect = view.caretRect()!!
+                assertEquals(end.toDouble(), rect.left.toDouble(), 2.0)
+                assertTrue("cursor at the end of the last word", (rect.top until rect.bottom).any { y ->
+                    (end - 2..end + 2).any { x -> bitmap.getPixel(x, y) == Color.RED }
+                })
+                input.commitText("!", 1)
+                assertEquals(prefix + item + "!", view.text.toString())
+            }
+        }
+    }
+
+    @Test fun applyingABulletToLongTextReflowsItImmediately() {
+        val item = "This is a very long bullet item that will wrap after a few more words to finish"
+        withField("<div>$item</div>") { view ->
+            draw(view)
+            view.edit { view.controller.toggleBullet(it, 0, 0) }
+            draw(view)
+            val split = view.layout.getLineStart(1)
+            view.setDocument(NoteHtml.parse("<ul><li>$item</li></ul>"))
+            draw(view)
+            assertEquals("same wrapping as reopening", view.layout.getLineStart(1), split)
+        }
+    }
+
     @Test fun startingAListShowsTheBulletAndCaretImmediately() = withField("") { view ->
         view.edit { view.controller.toggleBullet(it, 0, 0) }
         assertEmptyItemVisible(view)

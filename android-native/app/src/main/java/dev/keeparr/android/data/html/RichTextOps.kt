@@ -321,6 +321,13 @@ class RichTextController(val mode: HtmlMode = HtmlMode.Body) {
             else Selection.setSelection(text, previous.end)
             return true
         }
+        if (isItemLine(info)) {
+            val empty = emptyLineToRemove(lines, infos, index)
+            if (empty != null) {
+                removeLine(text, infos, empty)
+                return true
+            }
+        }
         val changedPath: List<Frame>? = when {
             innermostItem(info.path) >= 0 && info.breakBefore == BreakKind.BLOCK -> removeBullet(info.path)
             leaf?.tag?.length == 2 && leaf.tag[0] == 'h' -> info.path.dropLast(1) + Frame("div")
@@ -338,6 +345,29 @@ class RichTextController(val mode: HtmlMode = HtmlMode.Body) {
         replace(text, previous.end, caret, "")
         Selection.setSelection(text, previous.end)
         return true
+    }
+
+    /** Delete only a whole empty sibling, never a continuation or a parent of a nested list. */
+    private fun emptyLineToRemove(lines: List<LineRange>, infos: List<BlockInfo?>, index: Int): Int? {
+        fun emptySiblingAt(i: Int): Boolean {
+            val left = infos.getOrNull(i) ?: return false
+            val right = infos.getOrNull(i + 1) ?: return false
+            if (lines[i].start != lines[i].end || left.leaf?.tag != "li" || !isItemLine(left) || !isItemLine(right)) return false
+            val item = innermostItem(right.path)
+            return item > 0 && right.path[item - 1].isList && left.leaf !== right.path[item] &&
+                samePath(left.path.dropLast(1), right.path.take(item))
+        }
+        if (emptySiblingAt(index - 1)) return index - 1
+        if (emptySiblingAt(index)) return index
+
+        // A prior unbullet operation can also leave a blank paragraph immediately above the list.
+        val previous = infos.getOrNull(index - 1) ?: return null
+        val current = infos[index] ?: return null
+        val list = innermostItem(current.path) - 1
+        if (list < 0 || !current.path[list].isList || previous.breakBefore != BreakKind.BLOCK ||
+            lines[index - 1].start != lines[index - 1].end || previous.leaf?.tag !in listOf("div", "p") ||
+            !samePath(previous.path.dropLast(1), current.path.take(list))) return null
+        return index - 1
     }
 
     private fun removeLine(text: Editable, infos: MutableList<BlockInfo?>, index: Int) {

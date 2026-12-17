@@ -3054,11 +3054,37 @@ export class InputComponent implements OnInit {
     }
   }
 
+  /** Delete the empty line itself so the surviving item keeps its formatting and children. */
+  private closeListGap(item: HTMLLIElement, body: HTMLDivElement, selection: Selection): boolean {
+    const list = item.parentElement
+    if (!list || !/^(UL|OL)$/.test(list.tagName)) return false
+    // A single placeholder break is empty. Spaces, extra breaks, embeds and nested lists are content.
+    const empty = (el: Element) => !el.textContent && el.getAttribute('contenteditable') !== 'false' &&
+      !el.querySelector('[contenteditable="false"]') &&
+      !el.querySelector(':not(br, b, strong, i, em, u, span, a)') && el.querySelectorAll('br').length <= 1
+    const previous = item.previousSibling
+    const next = item.nextSibling
+    const above = list.previousSibling
+    let target: Element = item
+    if (previous instanceof HTMLLIElement && empty(previous)) {
+      previous.remove()
+    } else if (next instanceof HTMLLIElement && empty(item)) {
+      item.remove()
+      target = next
+    } else if (!previous && above instanceof HTMLElement && /^(DIV|P)$/.test(above.tagName) &&
+        body.contains(above) && empty(above)) {
+      above.remove()
+    } else return false
+    selection.collapse(target, 0)
+    this.onNoteBodyInput(body)
+    return true
+  }
+
   /**
    * Backspace at the start of a line changes the line's kind instead of merging it: a list item loses its bullet (a second
    * press merges with the line above), a heading becomes a plain line, a quote line drops one quote level.
    */
-  private backspaceAtBodyLineStart(event: KeyboardEvent): boolean {
+  private backspaceAtBodyLineStart(event: KeyboardEvent | InputEvent): boolean {
     const body = this.noteBody?.nativeElement
     const selection = window.getSelection()
     if (!body || !selection?.rangeCount || !selection.isCollapsed || !body.contains(selection.anchorNode)) return false
@@ -3074,8 +3100,9 @@ export class InputComponent implements OnInit {
     before.setEnd(node, selection.anchorOffset)
     if (before.toString() !== '' || before.cloneContents().querySelector('img, br, hr, table')) return false
     event.preventDefault()
-    if (block.tagName === 'LI') this.removeBulletOfItem(block as HTMLLIElement)
-    else if (block.tagName === 'BLOCKQUOTE') document.execCommand('outdent')
+    if (block instanceof HTMLLIElement) {
+      if (!this.closeListGap(block, body, selection)) this.removeBulletOfItem(block)
+    } else if (block.tagName === 'BLOCKQUOTE') document.execCommand('outdent')
     else document.execCommand('formatBlock', false, 'DIV')
     this.scheduleTextHistoryRefresh()
     return true
@@ -3118,6 +3145,13 @@ export class InputComponent implements OnInit {
     selection?.removeAllRanges()
     selection?.addRange(caret)
     this.onNoteBodyInput(body)
+  }
+
+  // Some virtual keyboards send only beforeinput. A canceled keydown suppresses it.
+  onNoteBodyBeforeInput(event: InputEvent) {
+    if (event.inputType === 'deleteContentBackward' && event.cancelable && !event.isComposing) {
+      this.backspaceAtBodyLineStart(event)
+    }
   }
 
   onNoteBodyKeyDown(event: KeyboardEvent) {

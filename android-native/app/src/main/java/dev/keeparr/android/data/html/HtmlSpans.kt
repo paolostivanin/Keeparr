@@ -11,6 +11,7 @@ import android.text.Spanned
 import android.text.TextPaint
 import android.text.style.LeadingMarginSpan
 import android.text.style.MetricAffectingSpan
+import android.text.style.UpdateLayout
 import android.text.style.ReplacementSpan
 
 /** Spans that are written back into the note HTML. Everything else (IME composing, pasted platform spans) is ignored. */
@@ -29,7 +30,7 @@ private val density get() = Resources.getSystem().displayMetrics.density
  * [android.text.Layout] counts every paragraph span touching a line, so a normal one would add its margin to the previous
  * line too. A marker only records the structure.
  */
-class BlockSpan(var info: BlockInfo, var markerOnly: Boolean = false) : LeadingMarginSpan, KeeparrSpan {
+class BlockSpan(var info: BlockInfo, var markerOnly: Boolean = false) : LeadingMarginSpan, UpdateLayout, KeeparrSpan {
     /** Number of lists around the line's item; 0 when the line is not inside a list item. */
     var listDepth = 0
     var quoteDepth = 0

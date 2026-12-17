@@ -1201,6 +1201,31 @@ describe('InputComponent title and formatting scope', () => {
     return { editor, title, body, row, select, click };
   }
 
+  it('keeps the caret at the end while typing a bullet across soft wraps', () => {
+    const { editor, body, select, click } = textEditor();
+    body.className = 'note-body';
+    body.style.cssText = 'width: 200px; font: 16px monospace; overflow-wrap: anywhere';
+    body.replaceChildren();
+    body.focus();
+    select(body, 0);
+    editor.applyTextFormat('bullet', click());
+    const text = 'A long list item with several words that will wrap onto another line while typing';
+    for (const ch of text) document.execCommand('insertText', false, ch);
+    const item = body.querySelector('li')!;
+    expect(item.textContent).toBe(text);
+    const range = document.createRange();
+    range.selectNodeContents(item);
+    expect(range.getClientRects().length).toBeGreaterThan(1);
+    range.setStart(item.lastChild!, text.length - 1);
+    const last = range.getBoundingClientRect();
+    const caret = window.getSelection()!.getRangeAt(0);
+    expect(caret.collapsed).toBeTrue();
+    expect(Math.abs(caret.getBoundingClientRect().left - last.right)).toBeLessThan(1);
+    expect(caret.getBoundingClientRect().top).toBe(last.top);
+    document.execCommand('insertText', false, '!');
+    expect(item.textContent).toBe(text + '!');
+  });
+
   it('applies no formatting command in the title (W7)', () => {
     const { editor, title, select, click } = textEditor();
     title.textContent = 'a title';
@@ -1401,6 +1426,58 @@ describe('InputComponent title and formatting scope', () => {
       editor.onNoteBodyKeyDown(event);
       return { event, html: body.innerHTML };
     }
+
+    for (const index of [0, 1]) {
+      it('closes the gap from item ' + (index + 1) + ' and preserves the next bullet and caret', () => {
+        const { event, html } = replay('<ul><li><br></li><li><b>b</b></li><li>c</li></ul>', body => {
+          const item = body.querySelectorAll('li')[index];
+          return [index ? item.querySelector('b')!.firstChild! : item, 0];
+        });
+        expect(event.preventDefault).toHaveBeenCalled();
+        expect(html).toBe('<ul><li><b>b</b></li><li>c</li></ul>');
+        const caret = window.getSelection()!;
+        expect(caret.isCollapsed).toBeTrue();
+        expect(host.querySelector('li')!.contains(caret.anchorNode)).toBeTrue();
+        expect(caret.anchorOffset).toBe(0);
+        document.execCommand('insertText', false, 'x');
+        expect(host.querySelector('li')!.textContent).toBe('xb');
+      });
+    }
+
+    it('handles a mobile backward deletion once, outside IME composition', () => {
+      const { editor, body, select } = textEditor();
+      editor.scheduleTextHistoryRefresh = () => undefined;
+      editor.onNoteBodyInput = jasmine.createSpy();
+      body.innerHTML = '<ul><li><br></li><li>b</li></ul>';
+      body.focus();
+      select(body.querySelector('li')!, 0);
+      const back = (isComposing: boolean) => new InputEvent('beforeinput', {
+        cancelable: true, inputType: 'deleteContentBackward', isComposing
+      });
+      editor.onNoteBodyBeforeInput(back(true));
+      expect(editor.onNoteBodyInput).not.toHaveBeenCalled();
+      const event = back(false);
+      editor.onNoteBodyBeforeInput(event);
+      expect(event.defaultPrevented).toBeTrue();
+      expect(editor.onNoteBodyInput).toHaveBeenCalledTimes(1);
+      expect(body.innerHTML).toBe('<ul><li>b</li></ul>');
+    });
+
+    it('does not treat an empty-looking embed as a blank paragraph', () => {
+      const embed = '<div contenteditable="false"></div>';
+      const { html } = replay(embed + '<ul><li>b</li></ul>', body => [body.querySelector('li')!.firstChild!, 0]);
+      expect(html).toBe(embed + '<div>b</div>');
+    });
+
+    it('removes a blank paragraph above a list without unbulleting its first item', () => {
+      const { html } = replay('<div><br></div><ul><li>b</li></ul>', body => [body.querySelector('li')!.firstChild!, 0]);
+      expect(html).toBe('<ul><li>b</li></ul>');
+    });
+
+    it('removes only the empty sibling in a nested list', () => {
+      const { html } = replay('<ul><li>a<ul><li><br></li><li>b</li></ul></li></ul>', body => [body.querySelector('ul ul li')!, 0]);
+      expect(html).toBe('<ul><li>a<ul><li>b</li></ul></li></ul>');
+    });
 
     it('removes the bullet of a middle list item and splits the list (fixture backspace-bullet-middle-of-list)', () => {
       const { event, html } = replay('<ul><li>a</li><li>b</li><li>c</li></ul>', body => [body.querySelectorAll('li')[1].firstChild!, 0]);

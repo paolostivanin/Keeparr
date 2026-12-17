@@ -42,6 +42,21 @@ class KeeparrEditTextTest {
         assertEquals("x", view.text.toString())
     }
 
+    @Test fun backspaceRemovesAnEmptiedItemFromEitherSideWithoutStrippingTheNextBullet() {
+        for (position in 0..1) {
+            val view = field("<ul><li>a</li><li><b>second</b></li><li>third</li></ul>")
+            view.setSelection(1)
+            val input = view.onCreateInputConnection(EditorInfo())!!
+            input.deleteSurroundingText(1, 0)
+            assertEquals("<ul><li><br></li><li><b>second</b></li><li>third</li></ul>", view.html())
+            view.setSelection(position)
+            input.deleteSurroundingText(1, 0)
+            assertEquals("<ul><li><b>second</b></li><li>third</li></ul>", view.html())
+            assertEquals(0, view.selectionStart)
+            assertEquals(0, view.selectionEnd)
+        }
+    }
+
     @Test fun hardwareBackspaceAtALineStartAlsoRemovesTheBullet() {
         val view = field("<ul><li>a</li><li>b</li></ul>")
         view.setSelection(2)

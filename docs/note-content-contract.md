@@ -39,7 +39,9 @@ Invariants:
 |---|---|
 | Enter in a block | new sibling block of the same kind; at the end of a heading, a new `div`; in the bare first line, Chrome's shape (`ab<div><br></div>`) |
 | Enter on an empty list item | outdent one level; at level 0 leave the list (the line becomes `div`) |
-| Backspace at the start of a list item | remove the bullet (outdent to a plain line, splitting the list); a second Backspace merges with the previous line |
+| Backspace on an empty list item with a following sibling, or at the start of the item after an empty sibling | remove the empty item and place the caret at the start of the surviving item. The last character can be erased without removing the item. |
+| Backspace at the start of a list immediately after an empty paragraph | remove the blank paragraph, keeping the list intact |
+| Other Backspace at the start of a list item | remove the bullet (outdent to a plain line, splitting the list). A second Backspace merges with the previous line |
 | Backspace at the start of a heading or quote line | heading becomes `div`; quote drops one quote level |
 | Paste (body, title, rows) | plain text only. In a list each non-blank pasted line becomes an item; elsewhere lines are joined with `<br>` (matches `insertPlainTextAtCursor`) |
 | Drop of text or HTML | same as paste |
@@ -50,7 +52,7 @@ Invariants:
 | Row Backspace at its true start | non-empty: merge into the previous **visible** row; empty: delete the row and focus the previous row's end |
 | Row multi-line paste | first line goes into the row at the caret, the remaining lines become new rows after it, the text after the caret stays behind the last line |
 
-The Backspace-at-list-item rule is the plan's wording; real Chrome merges a non-first item into the previous item on the first press. The fixtures follow the plan (`backspace-bullet-middle-of-list`), so the web editor handles Backspace at the start of a list item, heading or quote line itself (`InputComponent.backspaceAtBodyLineStart`: the item becomes a `div` and splits the list, a heading becomes a `div`, a quote line leaves one quote level); the second press is the browser's own merge. `input.component.spec.ts` replays these fixtures in Chrome. That list edit is made on the DOM, so it is not a step of the browser's undo history.
+Outside the empty-line cases, Chrome would merge a non-first item into the previous item on the first press. The fixtures follow the plan (`backspace-bullet-middle-of-list`), so the web editor handles Backspace at the start of a list item, heading or quote line itself (`InputComponent.backspaceAtBodyLineStart`: the item becomes a `div` and splits the list, a heading becomes a `div`, a quote line leaves one quote level); the second press is the browser's own merge. `input.component.spec.ts` replays these fixtures in Chrome. That list edit is made on the DOM, so it is not a step of the browser's undo history.
 
 Toolbar: body offers H1, H2, Normal, bullet, indent, outdent, B, I, U, Clear, Undo, Redo. A checklist row offers B, I, U, Clear, Undo, Redo (block buttons disabled). The title offers none.
 

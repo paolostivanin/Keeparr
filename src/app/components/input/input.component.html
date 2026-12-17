@@ -233,9 +233,7 @@
       <button type="button" [disabled]="!blockFormatEnabled()" (mousedown)="applyTextFormat('h2',$event)" (click)="$event.detail === 0 && applyTextFormat('h2',$event)">H2</button>
       <button type="button" class="body-format" [disabled]="!blockFormatEnabled()" (mousedown)="applyTextFormat('body',$event)" (click)="$event.detail === 0 && applyTextFormat('body',$event)">Aa</button>
       <span></span>
-      <button type="button" aria-label="Bullet list" title="Bullet list" [disabled]="!blockFormatEnabled()" (mousedown)="applyTextFormat('bullet',$event)" (click)="$event.detail === 0 && applyTextFormat('bullet',$event)">&bull;</button>
-      <button type="button" aria-label="Indent" title="Indent (Tab)" [disabled]="!blockFormatEnabled()" (mousedown)="applyTextFormat('indent',$event)" (click)="$event.detail === 0 && applyTextFormat('indent',$event)">&rarr;</button>
-      <button type="button" aria-label="Outdent" title="Outdent (Shift+Tab)" [disabled]="!blockFormatEnabled()" (mousedown)="applyTextFormat('outdent',$event)" (click)="$event.detail === 0 && applyTextFormat('outdent',$event)">&larr;</button>
+      <ng-container [ngTemplateOutlet]="listButtons"></ng-container>
       <span></span>
       <button type="button" class="bold" (mousedown)="applyTextFormat('bold',$event)" (click)="$event.detail === 0 && applyTextFormat('bold',$event)">B</button>
       <button type="button" class="italic" (mousedown)="applyTextFormat('italic',$event)" (click)="$event.detail === 0 && applyTextFormat('italic',$event)">I</button>
@@ -258,9 +256,7 @@
           <button type="button" [disabled]="!blockFormatEnabled()" (mousedown)="applyTextFormat('h2',$event)" (click)="$event.detail === 0 && applyTextFormat('h2',$event)">H2</button>
           <button type="button" class="body-format" [disabled]="!blockFormatEnabled()" (mousedown)="applyTextFormat('body',$event)" (click)="$event.detail === 0 && applyTextFormat('body',$event)">Aa</button>
           <span></span>
-          <button type="button" aria-label="Bullet list" title="Bullet list" [disabled]="!blockFormatEnabled()" (mousedown)="applyTextFormat('bullet',$event)" (click)="$event.detail === 0 && applyTextFormat('bullet',$event)">&bull;</button>
-          <button type="button" aria-label="Indent" title="Indent (Tab)" [disabled]="!blockFormatEnabled()" (mousedown)="applyTextFormat('indent',$event)" (click)="$event.detail === 0 && applyTextFormat('indent',$event)">&rarr;</button>
-          <button type="button" aria-label="Outdent" title="Outdent (Shift+Tab)" [disabled]="!blockFormatEnabled()" (mousedown)="applyTextFormat('outdent',$event)" (click)="$event.detail === 0 && applyTextFormat('outdent',$event)">&larr;</button>
+          <ng-container [ngTemplateOutlet]="listButtons"></ng-container>
           <span></span>
           <button type="button" class="bold" (mousedown)="applyTextFormat('bold',$event)" (click)="$event.detail === 0 && applyTextFormat('bold',$event)">B</button>
           <button type="button" class="italic" (mousedown)="applyTextFormat('italic',$event)" (click)="$event.detail === 0 && applyTextFormat('italic',$event)">I</button>
@@ -311,9 +307,7 @@
           <button type="button" [disabled]="!blockFormatEnabled()" (mousedown)="applyTextFormat('h2',$event)" (click)="$event.detail === 0 && applyTextFormat('h2',$event)">H2</button>
           <button type="button" class="body-format" [disabled]="!blockFormatEnabled()" (mousedown)="applyTextFormat('body',$event)" (click)="$event.detail === 0 && applyTextFormat('body',$event)">Aa</button>
           <span></span>
-          <button type="button" aria-label="Bullet list" title="Bullet list" [disabled]="!blockFormatEnabled()" (mousedown)="applyTextFormat('bullet',$event)" (click)="$event.detail === 0 && applyTextFormat('bullet',$event)">&bull;</button>
-          <button type="button" aria-label="Indent" title="Indent" [disabled]="!blockFormatEnabled()" (mousedown)="applyTextFormat('indent',$event)" (click)="$event.detail === 0 && applyTextFormat('indent',$event)">&rarr;</button>
-          <button type="button" aria-label="Outdent" title="Outdent" [disabled]="!blockFormatEnabled()" (mousedown)="applyTextFormat('outdent',$event)" (click)="$event.detail === 0 && applyTextFormat('outdent',$event)">&larr;</button>
+          <ng-container [ngTemplateOutlet]="listButtons" [ngTemplateOutletContext]="{ mobile: true }"></ng-container>
           <span></span>
           <button type="button" class="bold" (mousedown)="applyTextFormat('bold',$event)" (click)="$event.detail === 0 && applyTextFormat('bold',$event)">B</button>
           <button type="button" class="italic" (mousedown)="applyTextFormat('italic',$event)" (click)="$event.detail === 0 && applyTextFormat('italic',$event)">I</button>
@@ -777,9 +771,15 @@
   }
 </ng-template>
 <!--* note template -->
+<ng-template #listButtons let-mobile="mobile">
+  <button type="button" aria-label="Bullet list" title="Bullet list" [disabled]="!blockFormatEnabled()" (mousedown)="applyTextFormat('bullet',$event)" (click)="$event.detail === 0 && applyTextFormat('bullet',$event)">&bull;</button>
+  <button type="button" aria-label="Indent" [title]="mobile ? 'Indent' : 'Indent (Tab)'" [disabled]="!blockFormatEnabled()" (mousedown)="applyTextFormat('indent',$event)" (click)="$event.detail === 0 && applyTextFormat('indent',$event)">&rarr;</button>
+  <button type="button" aria-label="Outdent" [title]="mobile ? 'Outdent' : 'Outdent (Shift+Tab)'" [disabled]="!blockFormatEnabled()" (mousedown)="applyTextFormat('outdent',$event)" (click)="$event.detail === 0 && applyTextFormat('outdent',$event)">&larr;</button>
+</ng-template>
+
 <ng-template #noteTemplate>
   <div [hidden]="noteBody.innerHTML.length" class="note-body ph">Take a note…</div>
-  <div #noteBody (input)="onNoteBodyInput(noteBody)" (keydown)="onNoteBodyKeyDown($event)" (paste)="pasteEvent($event)" (drop)="onTextDrop($event)" (focus)="rememberTextHistoryTarget(noteBody)"
+  <div #noteBody (input)="onNoteBodyInput(noteBody)" (beforeinput)="onNoteBodyBeforeInput($event)" (keydown)="onNoteBodyKeyDown($event)" (paste)="pasteEvent($event)" (drop)="onTextDrop($event)" (focus)="rememberTextHistoryTarget(noteBody)"
     (click)="onNoteBodyClick($event)" (contextmenu)="downloadInlineImage($event)"
     class="note-body" contenteditable="true" spellcheck="true" autocomplete="off" autocorrect="off" autocapitalize="sentences" inputmode="text">
   </div>

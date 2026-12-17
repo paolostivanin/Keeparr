@@ -49,15 +49,20 @@ internal object Doc {
     fun applyInfos(text: Spannable, infos: List<BlockInfo?>) {
         for (span in text.getSpans(0, text.length, BlockSpan::class.java)) text.removeSpan(span)
         val lines = lines(text)
-        val spans = ArrayList<BlockSpan>(lines.size)
-        lines.forEachIndexed { index, line ->
-            val info = infos.getOrNull(index) ?: return@forEachIndexed
-            val end = minOf(line.end + 1, text.length)
-            val span = BlockSpan(info, markerOnly = end == line.start)
-            text.setSpan(span, line.start, end, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
-            spans += span
+        val blocks = lines.mapIndexed { index, line ->
+            infos.getOrNull(index)?.let { BlockSpan(it, markerOnly = line.start == text.length) }
         }
+        // DynamicLayout reflows synchronously when an UpdateLayout span is attached.
+        val spans = blocks.filterNotNull()
         BlockDerivation.derive(spans)
+        lines.forEachIndexed { index, line ->
+            val span = blocks[index] ?: return@forEachIndexed
+            // Typing at EOF must extend the margin through every soft wrap. Earlier blocks
+            // already cover their newline and must never grow into the following item.
+            val flags = if (index == lines.lastIndex && !span.markerOnly) Spanned.SPAN_INCLUSIVE_INCLUSIVE
+                else Spanned.SPAN_INCLUSIVE_EXCLUSIVE
+            text.setSpan(span, line.start, minOf(line.end + 1, text.length), flags)
+        }
         refreshHeadings(text, lines, spans)
     }
 
