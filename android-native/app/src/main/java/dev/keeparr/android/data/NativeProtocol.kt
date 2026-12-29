@@ -25,4 +25,13 @@ object NativeProtocol {
     }
 
     fun mutationBatch(mutations: JSONArray, includeSnapshot: Boolean? = null): JSONObject = mutationBatch(mutations.objects(), includeSnapshot)
+
+    /**
+     * The names of the other people in a note, from a `presence-update`. The server lists everyone who joined,
+     * the current user included; like the web, that entry is dropped so opening a note never reports yourself.
+     */
+    fun activeEditors(message: JSONObject, selfId: Long): List<String> =
+        message.optJSONArray("activeEditors")?.objects().orEmpty()
+            .filter { it.optLong("id") != selfId }
+            .map { it.text("displayName").ifBlank { it.text("username") } }
 }

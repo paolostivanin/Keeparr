@@ -1152,7 +1152,7 @@ class KeeparrRepository(private val app: KeeparrApplication, val database: Keepa
                     val message = runCatching { JSONObject(text) }.getOrNull() ?: return
                     if (message.text("type") in setOf("notes-changed", "reminder-fired")) app.scope.launch { runCatching { sync() } }
                     if (message.text("type") == "presence-update") {
-                        editors.value = editors.value + (message.optLong("noteId") to message.optJSONArray("activeEditors")?.objects().orEmpty().map { it.text("displayName", it.text("username")) })
+                        editors.value = editors.value + (message.optLong("noteId") to NativeProtocol.activeEditors(message, connection.userId))
                     }
                 }
                 override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) = disconnected(webSocket)

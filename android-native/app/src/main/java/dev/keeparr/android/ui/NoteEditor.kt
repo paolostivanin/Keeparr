@@ -375,8 +375,10 @@ internal fun NoteEditor(activity: MainActivity, app: KeeparrApplication, origina
     SystemBarsOverride(lightBackground = NotePalette.textColor(color.toArgb()) == NotePalette.TEXT_LIGHT_THEME)
     val barColor by animateColorAsState(if (scrolled) MaterialTheme.colorScheme.surfaceContainer else color, tween(Motion.BASE), label = "editor bar")
     val muted = foreground.copy(alpha = .7f)
+    val activeEditors = editors[note.id].orEmpty()
     Scaffold(enter, topBar = {
-        TopAppBar(title = {}, colors = TopAppBarDefaults.topAppBarColors(containerColor = barColor),
+        TopAppBar(title = { if (activeEditors.isNotEmpty()) EditingNow(activeEditors, muted) },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = barColor),
             navigationIcon = { IconButton(onClick = ::close) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Save and go back") } }, actions = {
                 IconButton(onClick = { change("pinned") { it.put("pinned", !note.pinned) } }) {
                     Icon(if (note.pinned) Icons.Filled.PushPin else Icons.Outlined.PushPin, if (note.pinned) "Unpin" else "Pin",
@@ -468,11 +470,8 @@ internal fun NoteEditor(activity: MainActivity, app: KeeparrApplication, origina
                     if (serverNote.title.isNotBlank()) append("\nServer title: ${NoteHtml.titleText(serverNote.title)}")
                 }, title = "A newer version is on the server", icon = Icons.Outlined.CloudSync)
             }
-            val activeEditors = editors[note.id].orEmpty()
-            if (!owner || activeEditors.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                if (!owner) MetaLine(Icons.Outlined.PeopleOutline, "Shared by ${metadataNote.raw.text("ownerDisplayName", "another Keeparr user")}", muted)
-                if (activeEditors.isNotEmpty()) MetaLine(Icons.Outlined.Edit, "Editing now: ${activeEditors.joinToString()}", muted)
-            }
+            // Who else is editing shows in the top bar: presence arrives after the note opens, and a line here would push it down.
+            if (!owner) MetaLine(Icons.Outlined.PeopleOutline, "Shared by ${metadataNote.raw.text("ownerDisplayName", "another Keeparr user")}", muted)
             // The title is plain text: it shows the decoded text and stores it escaped, or untouched when the text did not change.
             // It wraps, but stays one paragraph: a typed or pasted line break moves on to the body instead.
             val titleBaseline = remember(original.syncId, externalEdits) { note.title }
@@ -639,12 +638,39 @@ internal fun NoteEditor(activity: MainActivity, app: KeeparrApplication, origina
     }
 }
 
-/** A quiet one-line fact about the note: who shared it, who is editing it now. */
+/** A quiet one-line fact about the note: who shared it. */
 @Composable
 private fun MetaLine(icon: ImageVector, text: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         Icon(icon, null, Modifier.size(16.dp), tint = color)
         Text(text, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * The other people in the note, in the top bar's title slot. That slot has a fixed height and sits between the back
+ * arrow and the actions, so the indicator coming and going never moves the note or the buttons. Tap for the full list.
+ */
+@Composable
+private fun EditingNow(names: List<String>, color: Color) {
+    var expanded by remember { mutableStateOf(false) }
+    val label = "Editing now: ${names.joinToString()}"
+    Box {
+        Row(Modifier.clip(MaterialTheme.shapes.chip).clickable(role = Role.Button, onClickLabel = "Show who is editing") { expanded = true }
+            .semantics(mergeDescendants = true) { contentDescription = label }
+            .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Icon(Icons.Outlined.PeopleOutline, null, Modifier.size(16.dp), tint = color)
+            Text(names.joinToString(), style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            Text("Editing now", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm))
+            names.forEach { name ->
+                Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm))
+            }
+        }
     }
 }
 

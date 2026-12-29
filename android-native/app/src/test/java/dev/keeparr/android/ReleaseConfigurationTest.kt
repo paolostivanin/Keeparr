@@ -21,8 +21,8 @@ class ReleaseConfigurationTest {
 
     @Test fun versionMatchesTheV2Release() {
         val info = packages.getPackageInfo(context.packageName, 0)
-        assertEquals("2.6.2", info.versionName)
-        assertEquals(21L, info.longVersionCode)
+        assertEquals("2.6.3", info.versionName)
+        assertEquals(22L, info.longVersionCode)
     }
 
     @Test fun launcherAndShareIntentsReachTheMainActivity() {
